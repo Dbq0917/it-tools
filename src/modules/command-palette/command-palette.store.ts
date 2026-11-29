@@ -17,15 +17,17 @@ export const useCommandPaletteStore = defineStore('command-palette', () => {
   const router = useRouter();
   const searchPrompt = ref('');
 
-  const toolsOptions = toolStore.tools.map(tool => ({
-    ...tool,
-    to: tool.path,
-    toolCategory: tool.category,
-    category: 'Tools',
-  }));
+  const toolsOptions = computed<PaletteOption[]>(() =>
+    toolStore.tools.map(tool => ({
+      ...tool,
+      to: tool.path,
+      toolCategory: tool.category,
+      category: 'Tools',
+    })),
+  );
 
-  const searchOptions: PaletteOption[] = [
-    ...toolsOptions,
+  const searchOptions = computed<PaletteOption[]>(() => [
+    ...toolsOptions.value,
     {
       name: 'Random tool',
       description: 'Get a random tool from the list.',
@@ -70,7 +72,7 @@ export const useCommandPaletteStore = defineStore('command-palette', () => {
       keywords: ['about', 'learn', 'more', 'info', 'information'],
       icon: InfoIcon,
     },
-  ];
+  ]);
 
   const { searchResult } = useFuzzySearch({
     search: searchPrompt,
