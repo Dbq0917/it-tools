@@ -29,7 +29,25 @@ function serializeValue(value: unknown): string {
 function convertArrayToCsv({ array }: { array: Record<string, unknown>[] }): string {
   const headers = getHeaders({ array });
 
-  const rows = array.map(item => headers.map(header => serializeValue(item[header])));
+  const lines = [headers.join(',')];
 
-  return [headers.join(','), ...rows].join('\n');
+  for (let rowIndex = 0; rowIndex < array.length; rowIndex++) {
+    let row = '';
+
+    if (rowIndex in array) {
+      const item = array[rowIndex];
+
+      for (let i = 0; i < headers.length; i++) {
+        if (i > 0) {
+          row += ',';
+        }
+
+        row += serializeValue(item[headers[i]]);
+      }
+    }
+
+    lines.push(row);
+  }
+
+  return lines.join('\n');
 }

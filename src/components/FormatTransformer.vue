@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import _ from 'lodash';
-import type { UseValidationRule } from '@/composable/validation';
+import { type UseValidationRule, useValidation } from '@/composable/validation';
 import CInputText from '@/ui/c-input-text/c-input-text.vue';
 
 const props = withDefaults(
@@ -12,6 +12,8 @@ const props = withDefaults(
     inputDefault?: string
     outputLabel?: string
     outputLanguage?: string
+    debounce?: number
+    debounceThreshold?: number
   }>(),
   {
     transformer: _.identity,
@@ -21,16 +23,55 @@ const props = withDefaults(
     inputPlaceholder: 'Input...',
     outputLabel: 'Output',
     outputLanguage: '',
+    debounce: 0,
+    debounceThreshold: 0,
   },
 );
 
-const { transformer, inputValidationRules, inputLabel, outputLabel, outputLanguage, inputPlaceholder, inputDefault }
-  = toRefs(props);
+const {
+  transformer,
+  inputValidationRules,
+  inputLabel,
+  outputLabel,
+  outputLanguage,
+  inputPlaceholder,
+  inputDefault,
+  debounce,
+  debounceThreshold,
+} = toRefs(props);
 
 const inputElement = ref<typeof CInputText>();
 
 const input = ref(inputDefault.value);
-const output = computed(() => transformer.value(input.value));
+const debouncedInput = ref(inputDefault.value);
+const debouncedOutput = ref(transformer.value(inputDefault.value));
+
+const updateDebouncedOutput = _.debounce((value: string) => {
+  debouncedInput.value = value;
+  debouncedOutput.value = transformer.value(value);
+}, debounce.value);
+
+watch(input, (value) => {
+  if (debounce.value > 0 && value.length > debounceThreshold.value) {
+    updateDebouncedOutput(value);
+    return;
+  }
+
+  updateDebouncedOutput.cancel();
+  debouncedInput.value = value;
+});
+
+onBeforeUnmount(() => updateDebouncedOutput.cancel());
+
+const validation = useValidation({ source: debouncedInput, rules: inputValidationRules });
+
+const output = computed(() => {
+  if (debounce.value > 0 && input.value.length > debounceThreshold.value) {
+    return debouncedOutput.value;
+  }
+
+  return transformer.value(input.value);
+});
 </script>
 
 <template>
@@ -44,7 +85,7 @@ const output = computed(() => transformer.value(input.value));
     raw-text
     multiline
     test-id="input"
-    :validation-rules="inputValidationRules"
+    :validation="validation"
     monospace
   />
 

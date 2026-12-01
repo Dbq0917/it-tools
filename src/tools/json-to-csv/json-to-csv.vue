@@ -28,5 +28,7 @@ const rules: UseValidationRule<string>[] = [
     output-label="CSV version of your JSON"
     :input-validation-rules="rules"
     :transformer="transformer"
+    :debounce="300"
+    :debounce-threshold="10000"
   />
 </template>
